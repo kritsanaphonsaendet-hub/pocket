@@ -1,105 +1,1151 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#291936">
-  <title>Pocket — จัดการเงินส่วนตัว</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POCKET / สมุดเงิน — จัดการเงินส่วนตัว</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans Thai & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            ink: '#111816',
+            'ink-soft': '#1F2925',
+            accent: '#15803D',
+            'accent-dark': '#14532D',
+            'accent-light': '#DCFCE7',
+            surface: '#F4F6F5',
+            muted: '#6B7280',
+            line: '#E5E9E7',
+          },
+          boxShadow: {
+            card: '0 2px 12px rgba(17, 24, 22, 0.04)',
+            nav: '0 -4px 24px rgba(17, 24, 22, 0.06)',
+            fab: '0 8px 20px rgba(21, 128, 61, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Base styling for Mobile-First Fintech feel */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #E7ECEA;
+      color: #111816;
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+    }
+    /* Custom scrollbar for desktop preview */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth view transitions */
+    .page-view {
+      animation: fadeSlideUp 0.22s ease-out;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Toast notification animation */
+    .toast-show {
+      animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    /* Number input cleanup */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
 </head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-icon">P</span><span>pocket<span class="brand-dot">.</span></span></a>
-      <p class="side-label">เมนูหลัก</p>
-      <button class="nav-link active" data-page="overview"><span>⌂</span> ภาพรวม</button>
-      <button class="nav-link" data-page="activity"><span>▤</span> รายการ</button>
-      <button class="nav-link" data-page="insights"><span>▥</span> สรุปการใช้งาน</button>
-      <button class="nav-link" data-page="budgets"><span>◷</span> งบประมาณ</button>
-      <div class="sidebar-note"><div class="note-icon">✦</div><b>จัดการเงินให้ง่ายขึ้น</b><p>บันทึกทุกการใช้จ่าย เพื่อเข้าใจการเงินของคุณ</p></div>
-      <div class="profile-mini"><div class="avatar">P</div><div><b>Pocket User</b><small>บัญชีส่วนตัว</small></div></div>
-    </aside>
+<body class="min-h-screen flex justify-center items-start md:py-6 md:px-4">
 
-    <main class="main-content">
-      <header class="topbar">
-        <div><div class="eyebrow">POCKET / จัดการเงิน</div><h1 id="page-title">ภาพรวม</h1><p class="muted" id="page-subtitle">จัดการเงินได้ทุกวัน</p></div>
-        <div class="top-actions"><span class="today" id="today-label"></span><button class="primary-btn" id="quick-add">＋ เพิ่มรายการ</button></div>
-      </header>
+  <!-- App Shell (Mobile-First centered on Desktop) -->
+  <div id="app" class="relative w-full max-w-[430px] min-h-screen md:min-h-[844px] md:max-h-[900px] bg-surface md:rounded-[36px] md:shadow-2xl overflow-hidden flex flex-col border border-line/60">
 
-      <section class="page active" id="page-overview">
-        <div class="balance-card">
-          <div class="balance-top"><span>คงเหลือสุทธิเดือนนี้</span><span class="month-pill" id="month-label"></span></div>
-          <div class="balance-value" id="balance-total">฿0.00</div>
-          <div class="balance-bottom"><div><small>↙ รายรับ</small><b id="income-total">฿0.00</b></div><div><small>↗ รายจ่าย</small><b id="expense-total">฿0.00</b></div></div>
-        </div>
-        <div class="stats-grid">
-          <article class="stat-card"><div class="stat-icon green">↙</div><div><small>รายรับทั้งหมด</small><b id="income-stat">฿0.00</b><span class="positive">เงินที่ได้รับ</span></div></article>
-          <article class="stat-card"><div class="stat-icon orange">↗</div><div><small>รายจ่ายทั้งหมด</small><b id="expense-stat">฿0.00</b><span class="negative">เงินที่ใช้ไป</span></div></article>
-        </div>
-        <div class="section-heading"><div><h2>รายการล่าสุด</h2><p>รายการเคลื่อนไหวทางการเงินของคุณ</p></div><button class="text-btn" data-goto="activity">ดูทั้งหมด →</button></div>
-        <div class="panel"><div id="recent-list" class="transaction-list"><div class="empty-state">ยังไม่มีรายการ เริ่มบันทึกรายการแรกของคุณได้เลย</div></div></div>
-      </section>
+    <!-- Top Status Bar (Visual Polish) -->
+    <div class="hidden sm:flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold text-ink/70 bg-surface select-none">
+      <span>9:41</span>
+      <div class="flex items-center gap-1.5">
+        <span class="inline-block w-3.5 h-2.5 rounded-[2px] border border-ink/50 relative">
+          <span class="absolute inset-[1px] right-[2px] bg-ink/70 rounded-[1px]"></span>
+        </span>
+      </div>
+    </div>
 
-      <section class="page" id="page-activity">
-        <div class="toolbar panel"><input id="search-input" type="search" placeholder="⌕  ค้นหารายการ..."><select id="type-filter"><option value="all">ทั้งหมด</option><option value="expense">รายจ่าย</option><option value="income">รายรับ</option></select><select id="category-filter"><option value="all">ทุกหมวดหมู่</option></select></div>
-        <div class="panel"><div class="section-heading compact"><div><h2>ประวัติรายการ</h2><p id="activity-count">รายการทั้งหมด</p></div></div><div id="all-list" class="transaction-list"><div class="empty-state">กำลังโหลดข้อมูล...</div></div></div>
-      </section>
-
-      <section class="page" id="page-insights">
-        <div class="stats-grid">
-          <article class="stat-card"><div class="stat-icon green">↙</div><div><small>รายรับเดือนนี้</small><b id="insight-income">฿0.00</b></div></article>
-          <article class="stat-card"><div class="stat-icon orange">↗</div><div><small>รายจ่ายเดือนนี้</small><b id="insight-expense">฿0.00</b></div></article>
-        </div>
-        <div class="panel chart-panel"><div class="section-heading"><div><h2>สรุปรายจ่ายตามหมวดหมู่</h2><p>สัดส่วนการใช้จ่ายในเดือนนี้</p></div></div><div class="chart-wrap"><canvas id="category-chart"></canvas></div><div id="category-breakdown" class="breakdown-list"></div></div>
-      </section>
-
-      <section class="page" id="page-budgets">
-        <div class="section-heading"><div><h2>งบประมาณของฉัน</h2><p>ติดตามวงเงินและการใช้จ่ายในแต่ละหมวดหมู่</p></div><button class="primary-btn" id="add-budget">＋ ตั้งงบประมาณ</button></div>
-        <div id="budget-list" class="budget-grid"><div class="empty-state">กำลังโหลดงบประมาณ...</div></div>
-      </section>
-
-      <nav class="mobile-nav">
-        <button class="nav-link active" data-page="overview"><span>⌂</span><small>ภาพรวม</small></button>
-        <button class="nav-link" data-page="activity"><span>▤</span><small>รายการ</small></button>
-        <button class="nav-link add-nav" id="mobile-add"><span>＋</span><small>บันทึก</small></button>
-        <button class="nav-link" data-page="insights"><span>▥</span><small>สรุป</small></button>
-        <button class="nav-link" data-page="budgets"><span>◷</span><small>งบประมาณ</small></button>
-      </nav>
+    <!-- Scrollable Main Content -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pb-28 px-5 pt-4">
+      <!-- Dynamic Page Container rendered by JS -->
     </main>
+
+    <!-- Bottom Navigation Bar (5 Buttons) -->
+    <nav id="bottom-nav" class="fixed md:absolute bottom-0 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-0 w-full max-w-[430px] bg-white/95 backdrop-blur-md border-t border-line shadow-nav z-30 px-2 pb-[env(safe-area-inset-bottom)]">
+      <div class="grid grid-cols-5 items-center h-[72px] relative">
+        <!-- 1. Overview -->
+        <button data-nav="overview" class="nav-btn flex flex-col items-center justify-center gap-1 py-2 text-muted transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span class="text-[10px] font-medium">ภาพรวม</span>
+        </button>
+
+        <!-- 2. Activity -->
+        <button data-nav="activity" class="nav-btn flex flex-col items-center justify-center gap-1 py-2 text-muted transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span class="text-[10px] font-medium">รายการ</span>
+        </button>
+
+        <!-- 3. Add (+) Center Button -->
+        <div class="flex flex-col items-center justify-center relative -top-4">
+          <button data-nav="entry" aria-label="เพิ่มรายการ" class="nav-fab w-14 h-14 rounded-full bg-ink text-white flex items-center justify-center shadow-fab hover:bg-accent-dark active:scale-95 transition-all border-4 border-surface">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <span class="text-[10px] font-medium text-muted mt-0.5">เพิ่ม</span>
+        </div>
+
+        <!-- 4. Insights -->
+        <button data-nav="insights" class="nav-btn flex flex-col items-center justify-center gap-1 py-2 text-muted transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span class="text-[10px] font-medium">สรุป</span>
+        </button>
+
+        <!-- 5. Budgets -->
+        <button data-nav="budgets" class="nav-btn flex flex-col items-center justify-center gap-1 py-2 text-muted transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+            <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+            <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+          </svg>
+          <span class="text-[10px] font-medium">งบประมาณ</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed md:absolute bottom-24 left-1/2 -translate-x-1/2 z-50 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span id="toast-msg">บันทึกเรียบร้อย</span>
+    </div>
+
+    <!-- Budget Edit Modal -->
+    <div id="budget-modal" class="hidden fixed md:absolute inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end md:items-center justify-center p-0 md:p-4">
+      <div class="w-full max-w-[430px] bg-white rounded-t-3xl md:rounded-3xl p-6 shadow-2xl page-view">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-xs text-muted font-medium">แก้ไขวงเงินงบประมาณ</p>
+            <h3 id="modal-cat-title" class="text-lg font-bold text-ink">อาหารและเครื่องดื่ม</h3>
+          </div>
+          <button id="modal-close" class="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-muted hover:text-ink">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+        <label class="block text-xs font-medium text-muted mb-1.5">วงเงินต่อเดือน (บาท)</label>
+        <div class="relative mb-5">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-ink/40">฿</span>
+          <input id="modal-budget-input" type="number" min="0" step="100" class="w-full bg-surface border border-line rounded-2xl py-3.5 pl-10 pr-4 text-2xl font-bold text-ink focus:outline-none focus:ring-2 focus:ring-accent" placeholder="0" />
+        </div>
+        <div class="flex gap-3">
+          <button id="modal-cancel" class="flex-1 py-3 rounded-2xl bg-surface text-ink font-semibold text-sm hover:bg-line transition-colors">ยกเลิก</button>
+          <button id="modal-save" class="flex-1 py-3 rounded-2xl bg-ink text-white font-semibold text-sm hover:bg-accent-dark transition-colors">บันทึกวงเงิน</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Delete Modal (No browser confirm()) -->
+    <div id="delete-modal" class="hidden fixed md:absolute inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-5">
+      <div class="w-full max-w-[340px] bg-white rounded-3xl p-6 shadow-2xl text-center page-view">
+        <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+        </div>
+        <h3 class="text-base font-bold text-ink mb-1">ลบรายการนี้ใช่ไหม?</h3>
+        <p id="delete-modal-desc" class="text-xs text-muted mb-5">ยอดรวมและงบประมาณจะถูกอัปเดตทันที</p>
+        <div class="flex gap-2.5">
+          <button id="delete-cancel" class="flex-1 py-2.5 rounded-xl bg-surface text-ink font-semibold text-sm">ยกเลิก</button>
+          <button id="delete-confirm" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700">ลบรายการ</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <dialog id="transaction-dialog" class="modal">
-    <form id="transaction-form" class="modal-card">
-      <div class="modal-head"><div><span class="eyebrow">NEW ENTRY</span><h2 id="form-title">บันทึกรายการ</h2></div><button type="button" class="close-btn" data-close="transaction-dialog">×</button></div>
-      <input type="hidden" id="transaction-id">
-      <div class="segmented"><button type="button" class="segment active" data-type="expense">↗ รายจ่าย</button><button type="button" class="segment" data-type="income">↙ รายรับ</button></div>
-      <input type="hidden" id="transaction-type" value="expense">
-      <label>จำนวนเงิน (บาท)<input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
-      <label>หมวดหมู่<select id="category" required></select></label>
-      <label>ชื่อรายการ<input id="description" type="text" maxlength="100" placeholder="เช่น กาแฟและครัวซองต์" required></label>
-      <div class="form-row"><label>วันที่<input id="transaction-date" type="date" required></label><label>ช่องทางชำระเงิน<select id="payment"><option>เงินสด</option><option>โอนเงิน</option><option>บัตรเครดิต</option></select></label></div>
-      <button class="primary-btn full-btn" type="submit" id="save-transaction">✓ บันทึกรายการ</button>
-      <p class="form-message" id="transaction-message"></p>
-    </form>
-  </dialog>
+  <script>
+    /**
+     * POCKET / สมุดเงิน — Complete Single-File App Logic
+     * Stores transactions & budgets in localStorage.
+     */
+    const STORAGE_KEY_TX = 'pocket_thai_transactions_v1';
+    const STORAGE_KEY_BUDGETS = 'pocket_thai_budgets_v1';
 
-  <dialog id="budget-dialog" class="modal">
-    <form id="budget-form" class="modal-card">
-      <div class="modal-head"><div><span class="eyebrow">BUDGET PLAN</span><h2>ตั้งงบประมาณ</h2></div><button type="button" class="close-btn" data-close="budget-dialog">×</button></div>
-      <label>หมวดหมู่<select id="budget-category" required></select></label>
-      <label>วงเงิน (บาท)<input id="budget-limit" type="number" min="1" step="0.01" placeholder="เช่น 3000" required></label>
-      <label>เดือน<input id="budget-month" type="month" required></label>
-      <button class="primary-btn full-btn" type="submit">บันทึกงบประมาณ</button>
-      <p class="form-message" id="budget-message"></p>
-    </form>
-  </dialog>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="js/supabase.js"></script>
-  <script src="js/app.js"></script>
+    // Category Metadata & SVG Icons
+    const CATEGORIES = {
+      food: {
+        id: 'food',
+        name: 'อาหารและเครื่องดื่ม',
+        short: 'อาหาร',
+        type: 'expense',
+        bg: 'bg-orange-50',
+        color: 'text-orange-600',
+        bar: 'bg-orange-500',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>`
+      },
+      transport: {
+        id: 'transport',
+        name: 'การเดินทาง',
+        short: 'เดินทาง',
+        type: 'expense',
+        bg: 'bg-blue-50',
+        color: 'text-blue-600',
+        bar: 'bg-blue-500',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="m8 19-2 3"></path><path d="m18 22-2-3"></path><path d="M8 15h.01"></path><path d="M16 15h.01"></path></svg>`
+      },
+      shopping: {
+        id: 'shopping',
+        name: 'ช้อปปิ้ง',
+        short: 'ช้อปปิ้ง',
+        type: 'expense',
+        bg: 'bg-purple-50',
+        color: 'text-purple-600',
+        bar: 'bg-purple-500',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`
+      },
+      other_expense: {
+        id: 'other_expense',
+        name: 'อื่น ๆ',
+        short: 'อื่น ๆ',
+        type: 'expense',
+        bg: 'bg-slate-100',
+        color: 'text-slate-600',
+        bar: 'bg-slate-500',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>`
+      },
+      salary: {
+        id: 'salary',
+        name: 'เงินเดือน',
+        short: 'เงินเดือน',
+        type: 'income',
+        bg: 'bg-emerald-50',
+        color: 'text-emerald-600',
+        bar: 'bg-emerald-500',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>`
+      },
+      side_income: {
+        id: 'side_income',
+        name: 'รายได้เสริม',
+        short: 'รายได้เสริม',
+        type: 'income',
+        bg: 'bg-teal-50',
+        color: 'text-teal-600',
+        bar: 'bg-teal-500',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>`
+      },
+      other_income: {
+        id: 'other_income',
+        name: 'อื่น ๆ',
+        short: 'อื่น ๆ',
+        type: 'income',
+        bg: 'bg-green-50',
+        color: 'text-green-600',
+        bar: 'bg-green-500',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`
+      }
+    };
+
+    const DEFAULT_BUDGETS = {
+      food: 8000,
+      transport: 3500,
+      shopping: 3000,
+      other_expense: 3500
+    };
+
+    // Initial Seed Data (Dec 2026 / ธ.ค. 2569)
+    // Totals: Income = 28,500 | Expense = 12,480
+    // Food = 6,400 | Transport = 2,950 | Shopping = 1,800 | Other = 1,330
+    const DEFAULT_TRANSACTIONS = [
+      { id: 't1', title: 'กาแฟและครัวซองต์', type: 'expense', category: 'food', amount: 145, date: '2026-12-29', method: 'เงินสด', note: 'กาแฟและครัวซองต์' },
+      { id: 't2', title: 'รถไฟฟ้า BTS', type: 'expense', category: 'transport', amount: 62, date: '2026-12-29', method: 'บัตรเครดิต', note: 'เดินทางไปทำงาน' },
+      { id: 't3', title: 'มื้อกลางวัน', type: 'expense', category: 'food', amount: 180, date: '2026-12-28', method: 'โอนเงิน', note: 'ร้านอาหารใกล้ตึก' },
+      { id: 't4', title: 'ของใช้ในบ้าน', type: 'expense', category: 'shopping', amount: 420, date: '2026-12-28', method: 'เงินสด', note: 'ทิชชู่ น้ำยาซักผ้า' },
+      { id: 't5', title: 'ค่าอาหารสัปดาห์ที่ 4', type: 'expense', category: 'food', amount: 1643, date: '2026-12-24', method: 'โอนเงิน', note: 'ซูเปอร์มาร์เก็ต' },
+      { id: 't6', title: 'ค่าน้ำมันและทางด่วน', type: 'expense', category: 'transport', amount: 988, date: '2026-12-20', method: 'บัตรเครดิต', note: '' },
+      { id: 't7', title: 'มื้อเย็นกับเพื่อน', type: 'expense', category: 'food', amount: 1822, date: '2026-12-18', method: 'บัตรเครดิต', note: '' },
+      { id: 't8', title: 'เสื้อผ้าและของใช้', type: 'expense', category: 'shopping', amount: 1380, date: '2026-12-15', method: 'บัตรเครดิต', note: '' },
+      { id: 't9', title: 'ค่าอินเทอร์เน็ตและบิล', type: 'expense', category: 'other_expense', amount: 1330, date: '2026-12-12', method: 'โอนเงิน', note: 'ค่าใช้จ่ายประจำเดือน' },
+      { id: 't10', title: 'ค่าเดินทางสัปดาห์ที่ 2', type: 'expense', category: 'transport', amount: 900, date: '2026-12-10', method: 'เงินสด', note: '' },
+      { id: 't11', title: 'อาหารและวัตถุดิบสัปดาห์ที่ 1', type: 'expense', category: 'food', amount: 2610, date: '2026-12-05', method: 'โอนเงิน', note: 'ตุนอาหารเข้าบ้าน' },
+      { id: 't12', title: 'เติมบัตรโดยสารรายเดือน', type: 'expense', category: 'transport', amount: 1000, date: '2026-12-02', method: 'โอนเงิน', note: '' },
+      { id: 't13', title: 'เงินเดือน', type: 'income', category: 'salary', amount: 28500, date: '2026-12-01', method: 'โอนเงิน', note: 'เงินเดือน ธ.ค. 2569' }
+    ];
+
+    // App State
+    const state = {
+      currentPage: 'overview',
+      prevPage: 'overview',
+      transactions: loadData(STORAGE_KEY_TX, DEFAULT_TRANSACTIONS),
+      budgets: loadData(STORAGE_KEY_BUDGETS, DEFAULT_BUDGETS),
+      // Activity Filters
+      searchQuery: '',
+      filterType: 'all', // all | expense | income
+      // Entry Form State
+      editingId: null,
+      entryType: 'expense',
+      entryCategory: 'food',
+      entryAmount: '',
+      entryDate: '2026-12-29',
+      entryMethod: 'เงินสด',
+      entryNote: '',
+      // Modals
+      editingBudgetCat: null,
+      deletingTxId: null
+    };
+
+    function loadData(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return JSON.parse(JSON.stringify(fallback));
+        return JSON.parse(raw);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(state.transactions));
+        localStorage.setItem(STORAGE_KEY_BUDGETS, JSON.stringify(state.budgets));
+      } catch (e) {
+        console.warn('localStorage save failed', e);
+      }
+    }
+
+    // Formatters
+    function formatTHB(num) {
+      const n = Number(num) || 0;
+      return '฿' + n.toLocaleString('th-TH', { maximumFractionDigits: 0 });
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return '';
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const year = parseInt(parts[0], 10) + 543;
+      const month = months[parseInt(parts[1], 10) - 1] || '';
+      const day = parseInt(parts[2], 10);
+      return `${day} ${month} ${year}`;
+    }
+
+    function getSummary() {
+      let totalIncome = 0;
+      let totalExpense = 0;
+      const expenseByCat = { food: 0, transport: 0, shopping: 0, other_expense: 0 };
+      const weeklyExpense = [0, 0, 0, 0]; // Week 1-4
+
+      state.transactions.forEach(t => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === 'income') {
+          totalIncome += amt;
+        } else {
+          totalExpense += amt;
+          if (expenseByCat[t.category] !== undefined) {
+            expenseByCat[t.category] += amt;
+          } else {
+            expenseByCat.other_expense += amt;
+          }
+          const day = parseInt((t.date || '2026-12-01').split('-')[2], 10) || 1;
+          if (day <= 7) weeklyExpense[0] += amt;
+          else if (day <= 14) weeklyExpense[1] += amt;
+          else if (day <= 21) weeklyExpense[2] += amt;
+          else weeklyExpense[3] += amt;
+        }
+      });
+
+      const net = totalIncome - totalExpense;
+      const totalBudget = Object.values(state.budgets).reduce((a, b) => a + (Number(b) || 0), 0);
+      const budgetLeft = totalBudget - totalExpense;
+      const budgetPct = totalBudget > 0 ? Math.round((totalExpense / totalBudget) * 100) : 0;
+
+      return { totalIncome, totalExpense, net, expenseByCat, weeklyExpense, totalBudget, budgetLeft, budgetPct };
+    }
+
+    // Toast Helper
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('toast-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('toast-show');
+      }, 2400);
+    }
+
+    // Navigation
+    function navigate(page, options = {}) {
+      if (page === 'entry' && !options.isEdit) {
+        state.prevPage = state.currentPage === 'entry' ? 'overview' : state.currentPage;
+        state.editingId = null;
+        state.entryType = 'expense';
+        state.entryCategory = 'food';
+        state.entryAmount = '';
+        state.entryDate = '2026-12-29';
+        state.entryMethod = 'เงินสด';
+        state.entryNote = '';
+      } else if (page !== 'entry') {
+        state.prevPage = state.currentPage;
+      }
+      state.currentPage = page;
+      updateNavUI();
+      render();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function updateNavUI() {
+      const nav = document.getElementById('bottom-nav');
+      if (state.currentPage === 'entry') {
+        nav.classList.add('hidden');
+      } else {
+        nav.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const target = btn.getAttribute('data-nav');
+        if (target === state.currentPage) {
+          btn.classList.remove('text-muted');
+          btn.classList.add('text-ink');
+          btn.querySelector('span').classList.add('font-bold');
+        } else {
+          btn.classList.add('text-muted');
+          btn.classList.remove('text-ink');
+          btn.querySelector('span').classList.remove('font-bold');
+        }
+      });
+    }
+
+    // Render Dispatcher
+    function render() {
+      const container = document.getElementById('main-content');
+      switch (state.currentPage) {
+        case 'overview':
+          container.innerHTML = renderOverview();
+          break;
+        case 'activity':
+          container.innerHTML = renderActivity();
+          bindActivityEvents();
+          break;
+        case 'entry':
+          container.innerHTML = renderEntry();
+          bindEntryEvents();
+          break;
+        case 'insights':
+          container.innerHTML = renderInsights();
+          break;
+        case 'budgets':
+          container.innerHTML = renderBudgets();
+          bindBudgetEvents();
+          break;
+      }
+      bindCommonEvents();
+    }
+
+    // 1. OVERVIEW PAGE
+    function renderOverview() {
+      const s = getSummary();
+      const recent = [...state.transactions]
+        .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0))
+        .slice(0, 4);
+
+      const barWidth = Math.min(100, Math.max(0, s.budgetPct));
+      const barColor = s.budgetPct > 100 ? 'bg-red-500' : s.budgetPct >= 75 ? 'bg-amber-500' : 'bg-accent';
+
+      return `
+        <div class="page-view space-y-5">
+          <!-- Header -->
+          <div class="flex items-start justify-between pt-1">
+            <div>
+              <p class="text-[11px] font-bold tracking-widest text-accent uppercase">POCKET / สมุดเงิน</p>
+              <h1 class="text-2xl font-extrabold text-ink mt-0.5">ภาพรวม</h1>
+              <p class="text-xs text-muted">จัดการเงินได้ทุกวัน</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-full bg-white border border-line text-[11px] font-semibold text-ink shadow-sm">
+              ธ.ค. 2569
+            </div>
+          </div>
+
+          <!-- Net Balance Hero Card -->
+          <div class="bg-ink text-white rounded-3xl p-5 shadow-lg relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-accent/25 blur-2xl"></div>
+            <p class="text-xs text-white/70 font-medium">คงเหลือสุทธิเดือนนี้</p>
+            <p class="text-3xl font-extrabold tracking-tight mt-1">${formatTHB(s.net)}</p>
+            <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-white/10">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                </div>
+                <div>
+                  <p class="text-[10px] text-white/60">รายรับ</p>
+                  <p class="text-sm font-bold">${formatTHB(s.totalIncome)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                </div>
+                <div>
+                  <p class="text-[10px] text-white/60">รายจ่าย</p>
+                  <p class="text-sm font-bold">${formatTHB(s.totalExpense)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Budget Card -->
+          <div class="bg-white rounded-3xl p-5 shadow-card border border-line/60">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-ink">งบประมาณเดือนนี้</h2>
+                <p class="text-[11px] text-muted">ธ.ค. 2569</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${s.budgetPct > 100 ? 'bg-red-50 text-red-600' : s.budgetPct >= 75 ? 'bg-amber-50 text-amber-600' : 'bg-accent-light text-accent-dark'}">
+                ใช้แล้ว ${s.budgetPct}%
+              </span>
+            </div>
+            <div class="w-full h-2.5 bg-surface rounded-full overflow-hidden mb-3">
+              <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-muted">ใช้ไป <strong class="text-ink">${formatTHB(s.totalExpense)}</strong> จาก ${formatTHB(s.totalBudget)}</span>
+              <span class="font-bold ${s.budgetLeft < 0 ? 'text-red-600' : 'text-accent-dark'}">
+                ${s.budgetLeft < 0 ? 'เกิน ' + formatTHB(Math.abs(s.budgetLeft)) : 'เหลือ ' + formatTHB(s.budgetLeft)}
+              </span>
+            </div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-ink">รายการล่าสุด</h2>
+              <button data-goto="activity" class="text-xs font-semibold text-accent flex items-center gap-0.5 hover:underline">
+                ดูทั้งหมด
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+            <div class="bg-white rounded-3xl divide-y divide-line/60 shadow-card border border-line/60 overflow-hidden">
+              ${recent.length ? recent.map(t => renderTxRow(t, false)).join('') : `<p class="p-6 text-center text-xs text-muted">ยังไม่มีรายการ กดปุ่ม + เพื่อเริ่มต้น</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. ACTIVITY PAGE
+    function renderActivity() {
+      const s = getSummary();
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.transactions
+        .filter(t => {
+          if (state.filterType !== 'all' && t.type !== state.filterType) return false;
+          if (!q) return true;
+          const cat = CATEGORIES[t.category];
+          return (
+            (t.title || '').toLowerCase().includes(q) ||
+            (t.note || '').toLowerCase().includes(q) ||
+            (cat && cat.name.toLowerCase().includes(q)) ||
+            (cat && cat.short.toLowerCase().includes(q))
+          );
+        })
+        .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
+
+      // Group by date
+      const groups = {};
+      filtered.forEach(t => {
+        if (!groups[t.date]) groups[t.date] = [];
+        groups[t.date].push(t);
+      });
+      const dates = Object.keys(groups).sort((a, b) => (b > a ? 1 : -1));
+
+      return `
+        <div class="page-view space-y-4">
+          <div class="pt-1">
+            <p class="text-[11px] font-bold tracking-widest text-muted uppercase">02 / ACTIVITY</p>
+            <h1 class="text-2xl font-extrabold text-ink mt-0.5">รายการ</h1>
+            <p class="text-xs text-muted">ประวัติรายรับและรายจ่ายของคุณ</p>
+          </div>
+
+          <!-- Search Box -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input id="activity-search" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="ค้นหารายการ หรือหมวดหมู่..." class="w-full bg-white border border-line rounded-2xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/30 shadow-sm" />
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="grid grid-cols-3 bg-white p-1 rounded-2xl border border-line shadow-sm">
+            ${['all', 'expense', 'income'].map(type => {
+              const label = type === 'all' ? 'ทั้งหมด' : type === 'expense' ? 'รายจ่าย' : 'รายรับ';
+              const active = state.filterType === type;
+              return `<button data-filter="${type}" class="filter-tab py-2 rounded-xl text-xs font-semibold transition-all ${active ? 'bg-ink text-white shadow-sm' : 'text-muted hover:text-ink'}">${label}</button>`;
+            }).join('')}
+          </div>
+
+          <!-- Monthly Summary Strip -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white rounded-2xl p-3.5 border border-line/70 shadow-card">
+              <p class="text-[11px] text-muted">รายจ่ายเดือนนี้</p>
+              <p class="text-base font-extrabold text-ink mt-0.5">${formatTHB(s.totalExpense)}</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 border border-line/70 shadow-card">
+              <p class="text-[11px] text-muted">รายรับเดือนนี้</p>
+              <p class="text-base font-extrabold text-accent mt-0.5">${formatTHB(s.totalIncome)}</p>
+            </div>
+          </div>
+
+          <!-- Grouped Transaction List -->
+          <div class="space-y-4">
+            ${dates.length ? dates.map(date => `
+              <div>
+                <div class="flex items-center justify-between px-1 mb-2">
+                  <span class="text-xs font-bold text-ink">${formatThaiDate(date)}</span>
+                  <span class="text-[11px] text-muted">${groups[date].length} รายการ</span>
+                </div>
+                <div class="bg-white rounded-3xl divide-y divide-line/60 border border-line/60 shadow-card overflow-hidden">
+                  ${groups[date].map(t => renderTxRow(t, true)).join('')}
+                </div>
+              </div>
+            `).join('') : `
+              <div class="bg-white rounded-3xl p-8 text-center border border-line/60">
+                <p class="text-sm font-semibold text-ink">ไม่พบรายการที่ค้นหา</p>
+                <p class="text-xs text-muted mt-1">ลองเปลี่ยนคำค้นหาหรือตัวกรองดูนะครับ</p>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTxRow(t, showDelete) {
+      const cat = CATEGORIES[t.category] || CATEGORIES.other_expense;
+      const isIncome = t.type === 'income';
+      return `
+        <div class="flex items-center gap-3 p-3.5 hover:bg-surface/60 transition-colors group">
+          <div class="w-10 h-10 rounded-2xl ${cat.bg} ${cat.color} flex items-center justify-center shrink-0">
+            ${cat.icon}
+          </div>
+          <div class="flex-1 min-w-0 cursor-pointer" data-edit-id="${t.id}">
+            <p class="text-sm font-bold text-ink truncate">${escapeHtml(t.title || cat.name)}</p>
+            <p class="text-[11px] text-muted truncate">${cat.name} · ${escapeHtml(t.method || 'เงินสด')}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-sm font-extrabold ${isIncome ? 'text-accent' : 'text-ink'}">
+              ${isIncome ? '+' : '-'}${formatTHB(t.amount)}
+            </span>
+            ${showDelete ? `
+              <button data-delete-id="${t.id}" aria-label="ลบรายการ" class="w-7 h-7 rounded-full text-muted/60 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // 3. ENTRY PAGE (Add / Edit)
+    function renderEntry() {
+      const isExpense = state.entryType === 'expense';
+      const catList = Object.values(CATEGORIES).filter(c => c.type === state.entryType);
+      const selectedCat = CATEGORIES[state.entryCategory] || catList[0];
+
+      return `
+        <div class="page-view space-y-5 pb-6">
+          <!-- Top Bar -->
+          <div class="flex items-center gap-3 pt-1">
+            <button id="entry-back" class="w-10 h-10 rounded-full bg-white border border-line flex items-center justify-center text-ink shadow-sm hover:bg-surface">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div>
+              <p class="text-[10px] font-bold tracking-widest text-muted uppercase">03 / NEW ENTRY</p>
+              <h1 class="text-xl font-extrabold text-ink leading-tight">${state.editingId ? 'แก้ไขรายการ' : 'บันทึกรายการ'}</h1>
+            </div>
+          </div>
+
+          <!-- Type Toggle -->
+          <div class="grid grid-cols-2 bg-white p-1.5 rounded-2xl border border-line shadow-sm">
+            <button type="button" data-entry-type="expense" class="py-2.5 rounded-xl text-sm font-bold transition-all ${isExpense ? 'bg-ink text-white shadow-sm' : 'text-muted'}">รายจ่าย</button>
+            <button type="button" data-entry-type="income" class="py-2.5 rounded-xl text-sm font-bold transition-all ${!isExpense ? 'bg-accent text-white shadow-sm' : 'text-muted'}">รายรับ</button>
+          </div>
+
+          <!-- Amount Input -->
+          <div class="bg-white rounded-3xl p-5 border border-line shadow-card text-center">
+            <p class="text-xs font-medium text-muted mb-2">จำนวนเงิน</p>
+            <div class="flex items-center justify-center gap-1">
+              <span class="text-3xl font-bold ${isExpense ? 'text-ink/40' : 'text-accent/50'}">฿</span>
+              <input id="entry-amount" type="number" step="0.01" min="0" inputmode="decimal" value="${state.entryAmount}" placeholder="0.00" class="w-48 text-center text-4xl font-extrabold bg-transparent focus:outline-none ${isExpense ? 'text-ink' : 'text-accent'}" />
+            </div>
+            <p class="text-[11px] font-semibold text-muted/80 mt-2">THB / บาทไทย</p>
+          </div>
+
+          <!-- Category Grid -->
+          <div>
+            <p class="text-xs font-bold text-ink mb-2.5 px-1">หมวดหมู่</p>
+            <div class="grid grid-cols-4 gap-2.5">
+              ${catList.map(c => {
+                const active = c.id === state.entryCategory;
+                return `
+                  <button type="button" data-entry-cat="${c.id}" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl border transition-all ${active ? (isExpense ? 'bg-ink text-white border-ink shadow-md' : 'bg-accent text-white border-accent shadow-md') : 'bg-white text-ink border-line hover:bg-surface'}">
+                    <div class="${active ? 'text-white' : c.color}">${c.icon}</div>
+                    <span class="text-[11px] font-semibold truncate w-full text-center">${c.short}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Date & Payment Method -->
+          <div class="bg-white rounded-3xl p-4 border border-line shadow-card space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5">วันที่</label>
+              <input id="entry-date" type="date" value="${state.entryDate}" class="w-full bg-surface rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-accent/30" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5">ช่องทางชำระเงิน</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${['เงินสด', 'โอนเงิน', 'บัตรเครดิต'].map(m => {
+                  const active = state.entryMethod === m;
+                  return `<button type="button" data-entry-method="${m}" class="py-2 rounded-xl text-xs font-semibold border transition-all ${active ? 'bg-ink text-white border-ink' : 'bg-surface text-muted border-transparent hover:border-line'}">${m}</button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5">หมายเหตุ (ไม่บังคับ)</label>
+              <input id="entry-note" type="text" value="${escapeHtml(state.entryNote)}" placeholder="เช่น กาแฟและครัวซองต์" class="w-full bg-surface rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent/30" />
+            </div>
+          </div>
+
+          <!-- Dynamic Helper Hint -->
+          <div class="flex items-center gap-2 px-4 py-2.5 rounded-2xl ${isExpense ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'} text-xs font-medium">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <span>${isExpense ? `รายการนี้จะรวมในงบ${selectedCat.name}` : `รายการนี้จะเพิ่มยอดคงเหลือสุทธิในหมวด${selectedCat.name}`}</span>
+          </div>
+
+          <!-- Save Button -->
+          <button id="entry-save" class="w-full py-4 rounded-2xl text-white font-bold text-base shadow-lg active:scale-[0.98] transition-all ${isExpense ? 'bg-ink hover:bg-ink-soft' : 'bg-accent hover:bg-accent-dark'}">
+            ${state.editingId ? 'บันทึกการแก้ไข' : 'บันทึกรายการ'}
+          </button>
+        </div>
+      `;
+    }
+
+    // 4. INSIGHTS PAGE
+    function renderInsights() {
+      const s = getSummary();
+      const maxWeek = Math.max(...s.weeklyExpense, 1);
+
+      const catStats = ['food', 'transport', 'shopping', 'other_expense']
+        .map(id => {
+          const amt = s.expenseByCat[id] || 0;
+          const pct = s.totalExpense > 0 ? (amt / s.totalExpense) * 100 : 0;
+          return { ...CATEGORIES[id], amt, pct };
+        })
+        .sort((a, b) => b.amt - a.amt);
+
+      const topCat = catStats[0];
+
+      return `
+        <div class="page-view space-y-5">
+          <div class="flex items-start justify-between pt-1">
+            <div>
+              <p class="text-[11px] font-bold tracking-widest text-muted uppercase">04 / INSIGHTS</p>
+              <h1 class="text-2xl font-extrabold text-ink mt-0.5">สรุปการใช้เงิน</h1>
+            </div>
+            <div class="px-3 py-1.5 rounded-full bg-white border border-line text-[11px] font-semibold text-ink">ธ.ค. 2569</div>
+          </div>
+
+          <!-- Total Expense Card -->
+          <div class="bg-white rounded-3xl p-5 border border-line shadow-card">
+            <p class="text-xs text-muted font-medium">รายจ่ายเดือนนี้</p>
+            <p class="text-3xl font-extrabold text-ink mt-1">${formatTHB(s.totalExpense)}</p>
+          </div>
+
+          <!-- Weekly Bar Chart -->
+          <div class="bg-white rounded-3xl p-5 border border-line shadow-card">
+            <h2 class="text-sm font-bold text-ink mb-4">รายสัปดาห์</h2>
+            <div class="grid grid-cols-4 gap-3 items-end h-40 pt-4">
+              ${s.weeklyExpense.map((val, i) => {
+                const hPct = Math.max(8, Math.round((val / maxWeek) * 100));
+                const isMax = val === maxWeek && val > 0;
+                return `
+                  <div class="flex flex-col items-center h-full justify-end">
+                    <span class="text-[11px] font-bold ${isMax ? 'text-ink' : 'text-muted'} mb-1.5">${val.toLocaleString('th-TH')}</span>
+                    <div class="w-full max-w-[44px] bg-surface rounded-xl overflow-hidden flex items-end h-full">
+                      <div class="w-full rounded-xl transition-all duration-500 ${isMax ? 'bg-ink' : 'bg-accent/70'}" style="height: ${hPct}%"></div>
+                    </div>
+                    <span class="text-[11px] font-medium text-muted mt-2">สัปดาห์ ${i + 1}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Category Breakdown -->
+          <div class="bg-white rounded-3xl p-5 border border-line shadow-card space-y-4">
+            <h2 class="text-sm font-bold text-ink">รายจ่ายตามหมวดหมู่</h2>
+            ${catStats.map(c => `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl ${c.bg} ${c.color} flex items-center justify-center">${c.icon}</div>
+                    <div>
+                      <p class="text-xs font-bold text-ink">${c.name}</p>
+                      <p class="text-[10px] text-muted">${c.pct.toFixed(1)}% ของรายจ่าย</p>
+                    </div>
+                  </div>
+                  <span class="text-sm font-extrabold text-ink">${formatTHB(c.amt)}</span>
+                </div>
+                <div class="w-full h-2 bg-surface rounded-full overflow-hidden">
+                  <div class="h-full ${c.bar} rounded-full transition-all duration-500" style="width: ${Math.min(100, c.pct)}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Top Highlight Banner -->
+          ${topCat && topCat.amt > 0 ? `
+            <div class="bg-ink text-white rounded-2xl p-4 flex items-center gap-3 shadow-md">
+              <div class="w-9 h-9 rounded-xl bg-accent/30 text-emerald-300 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </div>
+              <p class="text-xs font-medium leading-relaxed">
+                <strong class="text-emerald-300">${topCat.name}</strong> เป็นหมวดที่ใช้มากที่สุดในเดือนนี้ (${topCat.pct.toFixed(1)}%)
+              </p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // 5. BUDGETS PAGE
+    function renderBudgets() {
+      const s = getSummary();
+      const budgetCats = ['food', 'transport', 'shopping', 'other_expense'];
+
+      return `
+        <div class="page-view space-y-5">
+          <div class="flex items-start justify-between pt-1">
+            <div>
+              <p class="text-[11px] font-bold tracking-widest text-muted uppercase">05 / BUDGETS</p>
+              <h1 class="text-2xl font-extrabold text-ink mt-0.5">งบประมาณ</h1>
+              <p class="text-xs text-muted">ติดตามวงเงินแยกตามหมวด (แตะเพื่อแก้ไข)</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-full bg-white border border-line text-[11px] font-semibold text-ink">ธ.ค. 2569</div>
+          </div>
+
+          <!-- Total Budget Hero Card -->
+          <div class="bg-ink text-white rounded-3xl p-5 shadow-lg">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-xs text-white/70">งบคงเหลือเดือนนี้</p>
+                <p class="text-3xl font-extrabold mt-1">${formatTHB(Math.max(0, s.budgetLeft))}</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold">ใช้แล้ว ${s.budgetPct}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden my-4">
+              <div class="h-full ${s.budgetPct > 100 ? 'bg-red-400' : s.budgetPct >= 75 ? 'bg-amber-400' : 'bg-emerald-400'} rounded-full transition-all duration-500" style="width: ${Math.min(100, s.budgetPct)}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs text-white/75">
+              <span>ใช้ไป <strong class="text-white">${formatTHB(s.totalExpense)}</strong></span>
+              <span>วงเงิน <strong class="text-white">${formatTHB(s.totalBudget)}</strong></span>
+            </div>
+          </div>
+
+          <!-- Category Budget Cards -->
+          <div class="space-y-3">
+            <h2 class="text-sm font-bold text-ink px-1">งบรายหมวด</h2>
+            ${budgetCats.map(id => {
+              const c = CATEGORIES[id];
+              const spent = s.expenseByCat[id] || 0;
+              const limit = Number(state.budgets[id]) || 0;
+              const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+              const left = limit - spent;
+              const isOver = pct > 100;
+              const isNear = pct >= 75 && !isOver;
+              const badge = isOver
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600">เกินงบ</span>`
+                : isNear
+                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600">ใกล้เต็มงบ</span>`
+                  : '';
+
+              return `
+                <button data-budget-cat="${id}" class="w-full text-left bg-white rounded-3xl p-4 border border-line shadow-card hover:border-accent/40 active:scale-[0.99] transition-all space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 rounded-2xl ${c.bg} ${c.color} flex items-center justify-center">${c.icon}</div>
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="text-sm font-bold text-ink">${c.name}</span>
+                          ${badge}
+                        </div>
+                        <p class="text-[11px] text-muted">${formatTHB(spent)} / ${formatTHB(limit)}</p>
+                      </div>
+                    </div>
+                    <span class="text-sm font-extrabold ${isOver ? 'text-red-600' : isNear ? 'text-amber-600' : 'text-ink'}">${pct}%</span>
+                  </div>
+                  <div class="w-full h-2 bg-surface rounded-full overflow-hidden">
+                    <div class="h-full ${isOver ? 'bg-red-500' : isNear ? 'bg-amber-500' : c.bar} rounded-full transition-all duration-500" style="width: ${Math.min(100, pct)}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="${left < 0 ? 'text-red-600 font-semibold' : 'text-muted'}">
+                      ${left < 0 ? 'เกินงบ ' + formatTHB(Math.abs(left)) : 'เหลือ ' + formatTHB(left)}
+                    </span>
+                    <span class="text-accent font-semibold">แก้ไขวงเงิน ›</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Event Bindings
+    function bindCommonEvents() {
+      document.querySelectorAll('[data-goto]').forEach(el => {
+        el.onclick = () => navigate(el.getAttribute('data-goto'));
+      });
+      document.querySelectorAll('[data-edit-id]').forEach(el => {
+        el.onclick = () => {
+          const id = el.getAttribute('data-edit-id');
+          const tx = state.transactions.find(t => t.id === id);
+          if (!tx) return;
+          state.editingId = tx.id;
+          state.entryType = tx.type;
+          state.entryCategory = tx.category;
+          state.entryAmount = String(tx.amount);
+          state.entryDate = tx.date;
+          state.entryMethod = tx.method || 'เงินสด';
+          state.entryNote = tx.note || tx.title || '';
+          navigate('entry', { isEdit: true });
+        };
+      });
+    }
+
+    function bindActivityEvents() {
+      const searchEl = document.getElementById('activity-search');
+      if (searchEl) {
+        searchEl.addEventListener('input', e => {
+          state.searchQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const newInput = document.getElementById('activity-search');
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(pos, pos);
+          }
+        });
+      }
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.onclick = () => {
+          state.filterType = btn.getAttribute('data-filter');
+          render();
+        };
+      });
+      document.querySelectorAll('[data-delete-id]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          state.deletingTxId = btn.getAttribute('data-delete-id');
+          document.getElementById('delete-modal').classList.remove('hidden');
+        };
+      });
+    }
+
+    function bindEntryEvents() {
+      document.getElementById('entry-back').onclick = () => navigate(state.prevPage || 'overview');
+
+      document.querySelectorAll('[data-entry-type]').forEach(btn => {
+        btn.onclick = () => {
+          const type = btn.getAttribute('data-entry-type');
+          if (state.entryType === type) return;
+          state.entryType = type;
+          state.entryCategory = type === 'expense' ? 'food' : 'salary';
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-entry-cat]').forEach(btn => {
+        btn.onclick = () => {
+          state.entryCategory = btn.getAttribute('data-entry-cat');
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-entry-method]').forEach(btn => {
+        btn.onclick = () => {
+          state.entryMethod = btn.getAttribute('data-entry-method');
+          render();
+        };
+      });
+
+      document.getElementById('entry-amount').addEventListener('input', e => {
+        state.entryAmount = e.target.value;
+      });
+      document.getElementById('entry-date').addEventListener('change', e => {
+        state.entryDate = e.target.value;
+      });
+      document.getElementById('entry-note').addEventListener('input', e => {
+        state.entryNote = e.target.value;
+      });
+
+      document.getElementById('entry-save').onclick = () => {
+        const amount = parseFloat(state.entryAmount);
+        if (!amount || amount <= 0) {
+          showToast('กรุณากรอกจำนวนเงินให้มากกว่า 0');
+          return;
+        }
+        const cat = CATEGORIES[state.entryCategory];
+        const title = state.entryNote.trim() || cat.name;
+
+        if (state.editingId) {
+          const idx = state.transactions.findIndex(t => t.id === state.editingId);
+          if (idx !== -1) {
+            state.transactions[idx] = {
+              ...state.transactions[idx],
+              title,
+              type: state.entryType,
+              category: state.entryCategory,
+              amount,
+              date: state.entryDate || '2026-12-29',
+              method: state.entryMethod,
+              note: state.entryNote.trim()
+            };
+          }
+          showToast('แก้ไขรายการเรียบร้อยแล้ว');
+        } else {
+          state.transactions.unshift({
+            id: 't_' + Date.now(),
+            title,
+            type: state.entryType,
+            category: state.entryCategory,
+            amount,
+            date: state.entryDate || '2026-12-29',
+            method: state.entryMethod,
+            note: state.entryNote.trim()
+          });
+          showToast('บันทึกรายการเรียบร้อยแล้ว');
+        }
+
+        saveState();
+        navigate(state.prevPage === 'entry' ? 'overview' : (state.prevPage || 'overview'));
+      };
+    }
+
+    function bindBudgetEvents() {
+      document.querySelectorAll('[data-budget-cat]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-budget-cat');
+          state.editingBudgetCat = id;
+          document.getElementById('modal-cat-title').textContent = CATEGORIES[id].name;
+          document.getElementById('modal-budget-input').value = state.budgets[id] || 0;
+          document.getElementById('budget-modal').classList.remove('hidden');
+        };
+      });
+    }
+
+    // Modal & Bottom Nav Initialization
+    function initGlobalListeners() {
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.onclick = () => navigate(btn.getAttribute('data-nav'));
+      });
+
+      // Budget Modal
+      const closeBudgetModal = () => document.getElementById('budget-modal').classList.add('hidden');
+      document.getElementById('modal-close').onclick = closeBudgetModal;
+      document.getElementById('modal-cancel').onclick = closeBudgetModal;
+      document.getElementById('modal-save').onclick = () => {
+        const val = parseFloat(document.getElementById('modal-budget-input').value);
+        if (state.editingBudgetCat && !isNaN(val) && val >= 0) {
+          state.budgets[state.editingBudgetCat] = val;
+          saveState();
+          showToast('อัปเดตวงเงินงบประมาณแล้ว');
+          render();
+        }
+        closeBudgetModal();
+      };
+
+      // Delete Modal
+      const closeDeleteModal = () => {
+        state.deletingTxId = null;
+        document.getElementById('delete-modal').classList.add('hidden');
+      };
+      document.getElementById('delete-cancel').onclick = closeDeleteModal;
+      document.getElementById('delete-confirm').onclick = () => {
+        if (state.deletingTxId) {
+          state.transactions = state.transactions.filter(t => t.id !== state.deletingTxId);
+          saveState();
+          showToast('ลบรายการเรียบร้อยแล้ว');
+          render();
+        }
+        closeDeleteModal();
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', () => {
+      initGlobalListeners();
+      updateNavUI();
+      render();
+    });
+  </script>
 </body>
 </html>
