@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#291936">
+  <title>Pocket — จัดการเงินส่วนตัว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-icon">P</span><span>pocket<span class="brand-dot">.</span></span></a>
+      <p class="side-label">เมนูหลัก</p>
+      <button class="nav-link active" data-page="overview"><span>⌂</span> ภาพรวม</button>
+      <button class="nav-link" data-page="activity"><span>▤</span> รายการ</button>
+      <button class="nav-link" data-page="insights"><span>▥</span> สรุปการใช้งาน</button>
+      <button class="nav-link" data-page="budgets"><span>◷</span> งบประมาณ</button>
+      <div class="sidebar-note"><div class="note-icon">✦</div><b>จัดการเงินให้ง่ายขึ้น</b><p>บันทึกทุกการใช้จ่าย เพื่อเข้าใจการเงินของคุณ</p></div>
+      <div class="profile-mini"><div class="avatar">P</div><div><b>Pocket User</b><small>บัญชีส่วนตัว</small></div></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><div class="eyebrow">POCKET / จัดการเงิน</div><h1 id="page-title">ภาพรวม</h1><p class="muted" id="page-subtitle">จัดการเงินได้ทุกวัน</p></div>
+        <div class="top-actions"><span class="today" id="today-label"></span><button class="primary-btn" id="quick-add">＋ เพิ่มรายการ</button></div>
+      </header>
+
+      <section class="page active" id="page-overview">
+        <div class="balance-card">
+          <div class="balance-top"><span>คงเหลือสุทธิเดือนนี้</span><span class="month-pill" id="month-label"></span></div>
+          <div class="balance-value" id="balance-total">฿0.00</div>
+          <div class="balance-bottom"><div><small>↙ รายรับ</small><b id="income-total">฿0.00</b></div><div><small>↗ รายจ่าย</small><b id="expense-total">฿0.00</b></div></div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon green">↙</div><div><small>รายรับทั้งหมด</small><b id="income-stat">฿0.00</b><span class="positive">เงินที่ได้รับ</span></div></article>
+          <article class="stat-card"><div class="stat-icon orange">↗</div><div><small>รายจ่ายทั้งหมด</small><b id="expense-stat">฿0.00</b><span class="negative">เงินที่ใช้ไป</span></div></article>
+        </div>
+        <div class="section-heading"><div><h2>รายการล่าสุด</h2><p>รายการเคลื่อนไหวทางการเงินของคุณ</p></div><button class="text-btn" data-goto="activity">ดูทั้งหมด →</button></div>
+        <div class="panel"><div id="recent-list" class="transaction-list"><div class="empty-state">ยังไม่มีรายการ เริ่มบันทึกรายการแรกของคุณได้เลย</div></div></div>
+      </section>
+
+      <section class="page" id="page-activity">
+        <div class="toolbar panel"><input id="search-input" type="search" placeholder="⌕  ค้นหารายการ..."><select id="type-filter"><option value="all">ทั้งหมด</option><option value="expense">รายจ่าย</option><option value="income">รายรับ</option></select><select id="category-filter"><option value="all">ทุกหมวดหมู่</option></select></div>
+        <div class="panel"><div class="section-heading compact"><div><h2>ประวัติรายการ</h2><p id="activity-count">รายการทั้งหมด</p></div></div><div id="all-list" class="transaction-list"><div class="empty-state">กำลังโหลดข้อมูล...</div></div></div>
+      </section>
+
+      <section class="page" id="page-insights">
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon green">↙</div><div><small>รายรับเดือนนี้</small><b id="insight-income">฿0.00</b></div></article>
+          <article class="stat-card"><div class="stat-icon orange">↗</div><div><small>รายจ่ายเดือนนี้</small><b id="insight-expense">฿0.00</b></div></article>
+        </div>
+        <div class="panel chart-panel"><div class="section-heading"><div><h2>สรุปรายจ่ายตามหมวดหมู่</h2><p>สัดส่วนการใช้จ่ายในเดือนนี้</p></div></div><div class="chart-wrap"><canvas id="category-chart"></canvas></div><div id="category-breakdown" class="breakdown-list"></div></div>
+      </section>
+
+      <section class="page" id="page-budgets">
+        <div class="section-heading"><div><h2>งบประมาณของฉัน</h2><p>ติดตามวงเงินและการใช้จ่ายในแต่ละหมวดหมู่</p></div><button class="primary-btn" id="add-budget">＋ ตั้งงบประมาณ</button></div>
+        <div id="budget-list" class="budget-grid"><div class="empty-state">กำลังโหลดงบประมาณ...</div></div>
+      </section>
+
+      <nav class="mobile-nav">
+        <button class="nav-link active" data-page="overview"><span>⌂</span><small>ภาพรวม</small></button>
+        <button class="nav-link" data-page="activity"><span>▤</span><small>รายการ</small></button>
+        <button class="nav-link add-nav" id="mobile-add"><span>＋</span><small>บันทึก</small></button>
+        <button class="nav-link" data-page="insights"><span>▥</span><small>สรุป</small></button>
+        <button class="nav-link" data-page="budgets"><span>◷</span><small>งบประมาณ</small></button>
+      </nav>
+    </main>
+  </div>
+
+  <dialog id="transaction-dialog" class="modal">
+    <form id="transaction-form" class="modal-card">
+      <div class="modal-head"><div><span class="eyebrow">NEW ENTRY</span><h2 id="form-title">บันทึกรายการ</h2></div><button type="button" class="close-btn" data-close="transaction-dialog">×</button></div>
+      <input type="hidden" id="transaction-id">
+      <div class="segmented"><button type="button" class="segment active" data-type="expense">↗ รายจ่าย</button><button type="button" class="segment" data-type="income">↙ รายรับ</button></div>
+      <input type="hidden" id="transaction-type" value="expense">
+      <label>จำนวนเงิน (บาท)<input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+      <label>หมวดหมู่<select id="category" required></select></label>
+      <label>ชื่อรายการ<input id="description" type="text" maxlength="100" placeholder="เช่น กาแฟและครัวซองต์" required></label>
+      <div class="form-row"><label>วันที่<input id="transaction-date" type="date" required></label><label>ช่องทางชำระเงิน<select id="payment"><option>เงินสด</option><option>โอนเงิน</option><option>บัตรเครดิต</option></select></label></div>
+      <button class="primary-btn full-btn" type="submit" id="save-transaction">✓ บันทึกรายการ</button>
+      <p class="form-message" id="transaction-message"></p>
+    </form>
+  </dialog>
+
+  <dialog id="budget-dialog" class="modal">
+    <form id="budget-form" class="modal-card">
+      <div class="modal-head"><div><span class="eyebrow">BUDGET PLAN</span><h2>ตั้งงบประมาณ</h2></div><button type="button" class="close-btn" data-close="budget-dialog">×</button></div>
+      <label>หมวดหมู่<select id="budget-category" required></select></label>
+      <label>วงเงิน (บาท)<input id="budget-limit" type="number" min="1" step="0.01" placeholder="เช่น 3000" required></label>
+      <label>เดือน<input id="budget-month" type="month" required></label>
+      <button class="primary-btn full-btn" type="submit">บันทึกงบประมาณ</button>
+      <p class="form-message" id="budget-message"></p>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="js/supabase.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
